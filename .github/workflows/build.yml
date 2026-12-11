@@ -10,16 +10,22 @@ jobs:
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v1.3
 
-      - name: Install WDK
+      - name: Install WDK via PowerShell
         run: |
-          # Install WDK via winget
-          winget install Microsoft.WindowsWDK --accept-source-agreements --accept-package-agreements
-          # Restart shell biar path WDK kebaca
-          echo "C:\Program Files (x86)\Windows Kits\10\bin\10.0.22621.0\x64" >> $env:GITHUB_PATH
-          echo "C:\Program Files (x86)\Windows Kits\10\Include\10.0.22621.0" >> $env:GITHUB_PATH
+          # Download installer WDK langsung dari Microsoft
+          $wdkUrl = "https://go.microsoft.com/fwlink/?linkid=2275894"
+          $wdkInstaller = "$env:TEMP\wdksetup.exe"
+          Write-Host "Downloading WDK..."
+          Invoke-WebRequest -Uri $wdkUrl -OutFile $wdkInstaller
+          
+          # Install secara silent (tanpa pop-up) khusus komponen C++ x64
+          Write-Host "Installing WDK..."
+          Start-Process -FilePath $wdkInstaller -ArgumentList "/quiet /norestart /features OptionId.DesktopCPPx64" -Wait
+          Write-Host "WDK Installed!"
 
       - name: Build Driver
         run: |
+          # Cari lokasi MSBuild dari Visual Studio bawaan GitHub
           msbuild ShieldDriver.vcxproj /p:Configuration=Release /p:Platform=x64
 
       - name: Build KDMapper
