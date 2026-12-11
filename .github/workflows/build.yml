@@ -12,17 +12,11 @@ jobs:
 
       - name: Install WDK via VS Installer
         run: |
-          # Panggil installer Visual Studio bawaan server
           $vsInstaller = "C:\Program Files (x86)\Microsoft Visual Studio\Installer\setup.exe"
-          Write-Host "Installing WDK Component into Visual Studio..."
-          
-          # Install komponen WDK secara silent (tanpa pop-up)
           Start-Process -FilePath $vsInstaller -ArgumentList "modify --installPath `"C:\Program Files\Microsoft Visual Studio\2022\Enterprise`" --add Microsoft.VisualStudio.Component.WDK --quiet --norestart" -Wait
-          Write-Host "WDK Component Installed!"
 
       - name: Build Driver
         run: |
-          # Build tanpa perlu parameter WDKContentRoot lagi
           msbuild ShieldDriver.vcxproj /p:Configuration=Release /p:Platform=x64
 
       - name: Build KDMapper
