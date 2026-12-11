@@ -10,22 +10,22 @@ jobs:
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v1.3
 
-      - name: Install WDK via PowerShell
+      - name: Install WDK via curl
         run: |
-          # Download installer WDK langsung dari Microsoft
-          $wdkUrl = "https://go.microsoft.com/fwlink/?linkid=2275894"
+          # Link WDK resmi (Windows 11/Server 2022)
+          $wdkUrl = "https://go.microsoft.com/fwlink/?linkid=2196230"
           $wdkInstaller = "$env:TEMP\wdksetup.exe"
-          Write-Host "Downloading WDK..."
-          Invoke-WebRequest -Uri $wdkUrl -OutFile $wdkInstaller
           
-          # Install secara silent (tanpa pop-up) khusus komponen C++ x64
+          Write-Host "Downloading WDK..."
+          # Gunakan curl.exe -L (follow redirects) agar dapat file asli
+          curl.exe -L -o $wdkInstaller $wdkUrl
+          
           Write-Host "Installing WDK..."
           Start-Process -FilePath $wdkInstaller -ArgumentList "/quiet /norestart /features OptionId.DesktopCPPx64" -Wait
           Write-Host "WDK Installed!"
 
       - name: Build Driver
         run: |
-          # Cari lokasi MSBuild dari Visual Studio bawaan GitHub
           msbuild ShieldDriver.vcxproj /p:Configuration=Release /p:Platform=x64
 
       - name: Build KDMapper
@@ -33,7 +33,13 @@ jobs:
           git clone https://github.com/TheCruZ/kdmapper.git
           cd kdmapper
           msbuild kdmapper.sln /p:Configuration=Release /p:Platform=x64
+          # Copy KDMapper ke root
           cp x64/Release/kdmapper.exe ../
+          # Buat folder x64/Release di root agar artifact path valid
+          mkdir -p ../x64/Release
+          # Copy driver hasil build ke folder yang sama
+          cp ../x64/Release/ShieldDriver.sys ../x64/Release/ 2>$null
+          cp ShieldDriver.sys ../x64/Release/ 2>$null
 
       - name: Upload Artifacts
         uses: actions/upload-artifact@v4
@@ -42,3 +48,4 @@ jobs:
           path: |
             x64/Release/ShieldDriver.sys
             kdmapper.exe
+            **/*.sys
