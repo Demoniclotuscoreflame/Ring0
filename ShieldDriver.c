@@ -1,4 +1,3 @@
-#include <ntifs.h>
 #include <ntddk.h>
 
 // Alamat asli dari fungsi kernel
