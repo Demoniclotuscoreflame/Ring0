@@ -1,0 +1,38 @@
+name: Build Kernel Payload
+on: [push, workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v1.3
+
+      - name: Install WDK
+        run: |
+          # Install WDK via winget
+          winget install Microsoft.WindowsWDK --accept-source-agreements --accept-package-agreements
+          # Restart shell biar path WDK kebaca
+          echo "C:\Program Files (x86)\Windows Kits\10\bin\10.0.22621.0\x64" >> $env:GITHUB_PATH
+          echo "C:\Program Files (x86)\Windows Kits\10\Include\10.0.22621.0" >> $env:GITHUB_PATH
+
+      - name: Build Driver
+        run: |
+          msbuild ShieldDriver.vcxproj /p:Configuration=Release /p:Platform=x64
+
+      - name: Build KDMapper
+        run: |
+          git clone https://github.com/TheCruZ/kdmapper.git
+          cd kdmapper
+          msbuild kdmapper.sln /p:Configuration=Release /p:Platform=x64
+          cp x64/Release/kdmapper.exe ../
+
+      - name: Upload Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ring0-Payload
+          path: |
+            x64/Release/ShieldDriver.sys
+            kdmapper.exe
