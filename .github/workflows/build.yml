@@ -12,12 +12,10 @@ jobs:
 
       - name: Install WDK via curl
         run: |
-          # Link WDK resmi (Windows 11/Server 2022)
           $wdkUrl = "https://go.microsoft.com/fwlink/?linkid=2196230"
           $wdkInstaller = "$env:TEMP\wdksetup.exe"
           
           Write-Host "Downloading WDK..."
-          # Gunakan curl.exe -L (follow redirects) agar dapat file asli
           curl.exe -L -o $wdkInstaller $wdkUrl
           
           Write-Host "Installing WDK..."
@@ -26,26 +24,30 @@ jobs:
 
       - name: Build Driver
         run: |
-          msbuild ShieldDriver.vcxproj /p:Configuration=Release /p:Platform=x64
+          msbuild ShieldDriver.vcxproj /p:Configuration=Release /p:Platform=x64 /p:WDKContentRoot="C:\Program Files (x86)\Windows Kits\10\"
 
       - name: Build KDMapper
         run: |
           git clone https://github.com/TheCruZ/kdmapper.git
           cd kdmapper
           msbuild kdmapper.sln /p:Configuration=Release /p:Platform=x64
-          # Copy KDMapper ke root
-          cp x64/Release/kdmapper.exe ../
-          # Buat folder x64/Release di root agar artifact path valid
-          mkdir -p ../x64/Release
-          # Copy driver hasil build ke folder yang sama
-          cp ../x64/Release/ShieldDriver.sys ../x64/Release/ 2>$null
-          cp ShieldDriver.sys ../x64/Release/ 2>$null
+
+      - name: Gather Artifacts
+        run: |
+          # Bikin folder khusus buat hasil akhir
+          mkdir output
+          
+          # Cari file ShieldDriver.sys di folder mana pun dan copy ke folder output
+          Get-ChildItem -Path . -Filter ShieldDriver.sys -Recurse | Copy-Item -Destination output\
+          
+          # Cari file kdmapper.exe di folder mana pun dan copy ke folder output
+          Get-ChildItem -Path . -Filter kdmapper.exe -Recurse | Copy-Item -Destination output\
+          
+          Write-Host "=== ISI FOLDER OUTPUT ==="
+          Get-ChildItem -Path output
 
       - name: Upload Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: Ring0-Payload
-          path: |
-            x64/Release/ShieldDriver.sys
-            kdmapper.exe
-            **/*.sys
+          path: output/*
