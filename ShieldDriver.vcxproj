@@ -7,7 +7,7 @@
     </ProjectConfiguration>
   </ItemGroup>
   <PropertyGroup Label="Globals">
-    <ProjectGuid>{YOUR-GUID-HERE}</ProjectGuid>
+    <ProjectGuid>{03011986}</ProjectGuid>
     <RootNamespace>ShieldDriver</RootNamespace>
     <WindowsTargetPlatformVersion>10.0.19041.0</WindowsTargetPlatformVersion>
   </PropertyGroup>
